@@ -1,328 +1,12 @@
 import 'dart:io';
 import 'dart:convert';
 
-enum ReadingStatus {
-  planned('Запланирована', 0),
-  reading('Читаю', 1),
-  finished('Прочитана', 2),
-  abandoned('Брошена', 3);
-
-  final String label;
-  final int order;
-  const ReadingStatus(this.label, this.order);
-
-  bool get isDone => this == ReadingStatus.finished;
-
-  static ReadingStatus fromName(String name) =>
-      values.firstWhere((s) => s.name == name, orElse: () => planned);
-}
-
-abstract interface class Searchable {
-  bool matches(String query);
-}
-
-abstract interface class Exportable {
-  Map<String, dynamic> toJson();
-}
-
-abstract class LibraryItem {
-  String get title;
-  String describe();
-  void printCard() {
-    print(describe());
-  }
-}
-
-class Book extends LibraryItem
-    implements Searchable, Exportable, Comparable<Book> {
-  @override
-  final String title;
-  final String author;
-  final int year;
-  final int pages;
-  final Set<String> genres;
-  final ReadingStatus status;
-  double? _rating;
-
-  Book({
-    required this.title,
-    required this.author,
-    this.year = 2024,
-    this.pages = 100,
-    Set<String>? genres,
-    this.status = ReadingStatus.planned,
-    double? rating,
-  }) : genres = genres ?? <String>{},
-       _rating = rating {
-    if (rating != null && (rating < 0 || rating > 5)) {
-      throw ArgumentError('Рейтинг должен быть от 0 до 5');
-    }
-  }
-
-  String get shortTitle =>
-      title.length > 20 ? '${title.substring(0, 17)}...' : title;
-  double get readingHours => pages / 50.0;
-  int get age => DateTime.now().year - year;
-  bool get isRated => _rating != null;
-
-  double? get rating => _rating;
-  set rating(double? value) {
-    if (value != null && (value < 0 || value > 5)) {
-      throw ArgumentError('Рейтинг должен быть от 0 до 5');
-    }
-    _rating = value;
-  }
-
-  @override
-  bool matches(String query) {
-    final q = query.toLowerCase();
-    return title.toLowerCase().contains(q) ||
-        author.toLowerCase().contains(q) ||
-        genres.any((g) => g.toLowerCase().contains(q));
-  }
-
-  @override
-  Map<String, dynamic> toJson() {
-    return {
-      'type': 'Book',
-      'title': title,
-      'author': author,
-      'year': year,
-      'pages': pages,
-      'genres': genres.toList(),
-      'status': status.name,
-      'rating': _rating,
-    };
-  }
-
-  @override
-  String describe() {
-    return '«$title» — $author, $year, $pages стр., жанры: ${genres.join(", ")}, статус: ${status.label}';
-  }
-
-  @override
-  String toString() => '«$shortTitle» ($author, $year)';
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is Book &&
-          title == other.title &&
-          author == other.author &&
-          year == other.year;
-
-  @override
-  int get hashCode => Object.hash(title, author, year);
-
-  @override
-  int compareTo(Book other) => title.compareTo(other.title);
-
-  Book copyWith({
-    String? title,
-    String? author,
-    int? year,
-    int? pages,
-    Set<String>? genres,
-    ReadingStatus? status,
-    double? rating,
-  }) {
-    return Book(
-      title: title ?? this.title,
-      author: author ?? this.author,
-      year: year ?? this.year,
-      pages: pages ?? this.pages,
-      genres: genres ?? this.genres,
-      status: status ?? this.status,
-      rating: rating ?? this.rating,
-    );
-  }
-}
-
-mixin Rateable {
-  double _ratingSum = 0;
-  int _ratingCount = 0;
-
-  double get averageRating =>
-      _ratingCount == 0 ? 0.0 : _ratingSum / _ratingCount;
-
-  void vote(double rating) {
-    if (rating >= 0 && rating <= 5) {
-      _ratingSum += rating;
-      _ratingCount++;
-    } else {
-      print('Оценка должна быть от 0 до 5.');
-    }
-  }
-}
-
-mixin Loggable {
-  void log(String message) {
-    final now = DateTime.now();
-    print(
-      '[${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}] $message',
-    );
-  }
-}
-
-mixin Borrowable on Book {
-  DateTime? _dueDate;
-
-  bool get isBorrowed => _dueDate != null;
-
-  void borrow(int days) {
-    _dueDate = DateTime.now().add(Duration(days: days));
-    print(
-      'Книга «$title» выдана на $days дней. Вернуть до: ${_dueDate.toString().split(' ')[0]}',
-    );
-  }
-
-  void giveBack() {
-    _dueDate = null;
-    print('Книга «$title» возвращена.');
-  }
-}
-
-class PaperBook extends Book with Rateable, Loggable, Borrowable {
-  final int shelf;
-
-  PaperBook({
-    required super.title,
-    required super.author,
-    required this.shelf,
-    super.year,
-    super.pages,
-    super.genres,
-    super.status,
-    super.rating,
-  });
-
-  @override
-  String describe() {
-    final borrowedStr = isBorrowed ? ' [Выдана]' : '';
-    return '«$title» (бумажная) — $author, полка $shelf, статус: ${status.label}$borrowedStr';
-  }
-
-  @override
-  Map<String, dynamic> toJson() {
-    final map = super.toJson();
-    map['type'] = 'PaperBook';
-    map['shelf'] = shelf;
-    map['isBorrowed'] = isBorrowed;
-    return map;
-  }
-}
-
-class EBook extends Book {
-  final String format;
-  final double sizeMb;
-
-  EBook({
-    required super.title,
-    required super.author,
-    required this.format,
-    required this.sizeMb,
-    super.year,
-    super.pages,
-    super.genres,
-    super.status,
-    super.rating,
-  });
-
-  @override
-  String describe() {
-    return '«$title» (электронная) — $author, формат $format, $sizeMb МБ, статус: ${status.label}';
-  }
-
-  @override
-  Map<String, dynamic> toJson() {
-    final map = super.toJson();
-    map['type'] = 'EBook';
-    map['format'] = format;
-    map['sizeMb'] = sizeMb;
-    return map;
-  }
-}
-
-class AudioBook extends Book {
-  final Duration duration;
-  final String narrator;
-
-  AudioBook({
-    required super.title,
-    required super.author,
-    required this.duration,
-    required this.narrator,
-    super.year,
-    super.pages,
-    super.genres,
-    super.status,
-    super.rating,
-  });
-
-  @override
-  double get readingHours => duration.inMinutes / 60.0;
-
-  @override
-  String describe() {
-    return '«$title» (аудио) — $author, читает $narrator, ${duration.inMinutes} мин., статус: ${status.label}';
-  }
-
-  @override
-  Map<String, dynamic> toJson() {
-    final map = super.toJson();
-    map['type'] = 'AudioBook';
-    map['durationMinutes'] = duration.inMinutes;
-    map['narrator'] = narrator;
-    return map;
-  }
-}
-
-class Library<T extends LibraryItem> {
-  final List<T> _items = [];
-
-  List<T> get items => List.unmodifiable(_items);
-  int get count => _items.length;
-
-  void add(T item) {
-    if (!_items.contains(item)) {
-      _items.add(item);
-    } else {
-      print('Предмет уже существует в библиотеке (дубликат).');
-    }
-  }
-
-  bool remove(T item) => _items.remove(item);
-
-  T? findByTitle(String title) {
-    try {
-      return _items.firstWhere((item) => item.title == title);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Iterable<T> search(String query) {
-    return _items.where(
-      (item) => item is Searchable && (item as Searchable).matches(query),
-    );
-  }
-
-  Iterable<T> where(bool Function(T test) predicate) {
-    return _items.where(predicate);
-  }
-
-  Map<String, int> countByGenre() {
-    final Map<String, int> result = {};
-    for (final item in _items) {
-      if (item is Book) {
-        for (final genre in item.genres) {
-          result[genre] = (result[genre] ?? 0) + 1;
-        }
-      }
-    }
-    return result;
-  }
-}
+import 'package:bookshelf_console/models/audio_book.dart';
+import 'package:bookshelf_console/models/book.dart';
+import 'package:bookshelf_console/models/ebook.dart';
+import 'package:bookshelf_console/models/library.dart';
+import 'package:bookshelf_console/models/paper_book.dart';
+import 'package:bookshelf_console/models/reading_status.dart';
 
 final Library<Book> library = Library<Book>()
   ..add(
@@ -432,22 +116,23 @@ final Library<Book> library = Library<Book>()
     ),
   );
 
-String readLine() => (stdin.readLineSync(encoding: utf8) ?? '').trim();
+String? tryReadLine() => stdin.readLineSync(encoding: utf8)?.trim();
 
-int askInt(String prompt, {int min = 0, int? max}) {
-  int? value;
-  do {
+int? askInt(String prompt, {int min = 0, int? max}) {
+  while (true) {
     stdout.write('$prompt: ');
-    value = int.tryParse(readLine());
+    final line = tryReadLine();
+    if (line == null) return null;
+    final value = int.tryParse(line);
     if (value == null || value < min || (max != null && value > max)) {
       print(
         'Некорректное значение. Ожидается целое число'
         '${max == null ? ' не меньше $min' : ' от $min до $max'}.',
       );
-      value = null;
+      continue;
     }
-  } while (value == null);
-  return value;
+    return value;
+  }
 }
 
 void printAll(List<Book> books, {String emptyMessage = 'Ничего не найдено.'}) {
@@ -507,26 +192,50 @@ void printStatistics(Library<Book> lib) {
 
 void addBook() {
   stdout.write('Название: ');
-  final String title = readLine();
-  if (title.isEmpty) {
+  final String? title = tryReadLine();
+  if (title == null || title.isEmpty) {
     print('Название не может быть пустым. Отменено.');
     return;
   }
 
   stdout.write('Автор: ');
-  final String author = readLine();
-  final int year = askInt('Год издания', min: 0, max: 2100);
-  final int pages = askInt('Количество страниц', min: 1);
+  final String? author = tryReadLine();
+  if (author == null) {
+    print('Ввод прерван. Добавление отменено.');
+    return;
+  }
+
+  final int? year = askInt('Год издания', min: 0, max: 2100);
+  if (year == null) {
+    print('Ввод прерван. Добавление отменено.');
+    return;
+  }
+
+  final int? pages = askInt('Количество страниц', min: 1);
+  if (pages == null) {
+    print('Ввод прерван. Добавление отменено.');
+    return;
+  }
 
   stdout.write('Жанры (через запятую): ');
-  final Set<String> genres = readLine()
+  final String? genresLine = tryReadLine();
+  if (genresLine == null) {
+    print('Ввод прерван. Добавление отменено.');
+    return;
+  }
+  final Set<String> genres = genresLine
       .split(',')
       .map((g) => g.trim())
       .where((g) => g.isNotEmpty)
       .toSet();
 
   stdout.write('Статус (planned / reading / finished / abandoned): ');
-  final ReadingStatus status = ReadingStatus.fromName(readLine());
+  final String? statusLine = tryReadLine();
+  if (statusLine == null) {
+    print('Ввод прерван. Добавление отменено.');
+    return;
+  }
+  final ReadingStatus status = ReadingStatus.fromName(statusLine);
 
   library.add(
     Book(
@@ -548,12 +257,25 @@ void removeBook() {
   }
   final items = library.items.toList();
   printAll(items);
-  final int index =
-      askInt('Номер книги для удаления', min: 1, max: library.count) - 1;
-  final Book b = items[index];
+
+  final int? choice = askInt(
+    'Номер книги для удаления',
+    min: 1,
+    max: library.count,
+  );
+  if (choice == null) {
+    print('Ввод прерван. Отменено.');
+    return;
+  }
+  final Book b = items[choice - 1];
 
   stdout.write('Удалить книгу «${b.title}»? (да/нет): ');
-  final String confirm = readLine().toLowerCase();
+  final String? confirmRaw = tryReadLine();
+  if (confirmRaw == null) {
+    print('Ввод прерван. Отменено.');
+    return;
+  }
+  final String confirm = confirmRaw.toLowerCase();
   if (confirm == 'да' || confirm == '+') {
     library.remove(b);
     print('Книга удалена.');
@@ -564,9 +286,8 @@ void removeBook() {
 
 typedef BookPredicate = bool Function(Book book);
 
-List<Book> filter(List<Book> books, BookPredicate test) {
-  return books.where(test).toList();
-}
+List<Book> filter(List<Book> books, BookPredicate test) =>
+    books.where(test).toList();
 
 Function makeCounter() {
   int count = 0;
@@ -586,7 +307,12 @@ void demoHigherOrder() {
 
   print('\n 3. Непрочитанные книги выбранного жанра ---');
   stdout.write('Введите жанр: ');
-  final String genre = readLine().toLowerCase();
+  final String? genreInput = tryReadLine();
+  if (genreInput == null) {
+    print('Ввод прерван.');
+    return;
+  }
+  final String genre = genreInput.toLowerCase();
   printAll(
     filter(
       books,
@@ -676,57 +402,91 @@ void main() {
 
   while (running) {
     printMenu();
-    final String choice = readLine();
+    final String? choice = tryReadLine();
+    if (choice == null) {
+      print('\nВвод завершён.');
+      break;
+    }
 
     switch (choice) {
       case '1':
         printAll(library.items.toList());
         break;
+
       case '2':
         stdout.write('Автор: ');
-        final qAuthor = readLine().toLowerCase();
+        final input = tryReadLine();
+        if (input == null) {
+          print('\nВвод завершён.');
+          return;
+        }
+        final q = input.toLowerCase();
         printAll(
-          library
-              .where((b) => b.author.toLowerCase().contains(qAuthor))
-              .toList(),
+          library.where((b) => b.author.toLowerCase().contains(q)).toList(),
           emptyMessage: 'Не найдено.',
         );
         break;
+
       case '3':
         stdout.write('Название: ');
-        final qTitle = readLine().toLowerCase();
+        final input = tryReadLine();
+        if (input == null) {
+          print('\nВвод завершён.');
+          return;
+        }
+        final q = input.toLowerCase();
         printAll(
-          library.where((b) => b.title.toLowerCase().contains(qTitle)).toList(),
+          library.where((b) => b.title.toLowerCase().contains(q)).toList(),
           emptyMessage: 'Не найдено.',
         );
         break;
+
       case '4':
         stdout.write('Жанр: ');
-        final qGenre = readLine().toLowerCase();
+        final input = tryReadLine();
+        if (input == null) {
+          print('\nВвод завершён.');
+          return;
+        }
+        final q = input.toLowerCase();
         printAll(
           library
-              .where(
-                (b) => b.genres.any((g) => g.toLowerCase().contains(qGenre)),
-              )
+              .where((b) => b.genres.any((g) => g.toLowerCase().contains(q)))
               .toList(),
           emptyMessage: 'Не найдено.',
         );
         break;
+
       case '5':
         stdout.write('Показать прочитанные? (да/нет): ');
-        final bool isRead = readLine().toLowerCase() == 'да';
+        final input = tryReadLine();
+        if (input == null) {
+          print('\nВвод завершён.');
+          return;
+        }
+        final bool isRead = input.toLowerCase() == 'да';
         printAll(library.where((b) => b.status.isDone == isRead).toList());
         break;
+
       case '6':
         stdout.write('Поле (title/author/year/pages): ');
-        final String field = readLine();
-        const Set<String> valid = <String>{'title', 'author', 'year', 'pages'};
+        final field = tryReadLine();
+        if (field == null) {
+          print('\nВвод завершён.');
+          return;
+        }
+        const Set<String> valid = {'title', 'author', 'year', 'pages'};
         if (!valid.contains(field)) {
           print('Неверное поле.');
           break;
         }
         stdout.write('По убыванию? (да/нет): ');
-        final bool desc = readLine().toLowerCase() == 'да';
+        final descInput = tryReadLine();
+        if (descInput == null) {
+          print('\nВвод завершён.');
+          return;
+        }
+        final bool desc = descInput.toLowerCase() == 'да';
         final listToSort = library.items.toList();
         listToSort.sort((Book a, Book b) {
           int cmp;
@@ -750,6 +510,7 @@ void main() {
         });
         printAll(listToSort);
         break;
+
       case '7':
         printStatistics(library);
         break;
