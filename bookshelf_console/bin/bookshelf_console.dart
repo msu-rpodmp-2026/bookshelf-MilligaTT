@@ -1,120 +1,129 @@
 import 'dart:io';
 import 'dart:convert';
 
+import 'package:path/path.dart' as p;
+
 import 'package:bookshelf_console/models/audio_book.dart';
 import 'package:bookshelf_console/models/book.dart';
 import 'package:bookshelf_console/models/ebook.dart';
 import 'package:bookshelf_console/models/library.dart';
+import 'package:bookshelf_console/models/library_storage.dart';
 import 'package:bookshelf_console/models/paper_book.dart';
 import 'package:bookshelf_console/models/reading_status.dart';
 
-final Library<Book> library = Library<Book>()
-  ..add(
-    PaperBook(
-      title: 'Основы Dart',
-      author: 'С. А. Чернышев',
-      year: 2024,
-      pages: 521,
-      genres: {'учебник'},
-      status: ReadingStatus.finished,
-      shelf: 1,
-    ),
-  )
-  ..add(
-    EBook(
-      title: 'Flutter на практике',
-      author: 'Ф. Заметти',
-      year: 2020,
-      pages: 328,
-      genres: {'учебник'},
-      status: ReadingStatus.planned,
-      format: 'PDF',
-      sizeMb: 15.5,
-    ),
-  )
-  ..add(
-    PaperBook(
-      title: 'Мастер и Маргарита',
-      author: 'М. А. Булгаков',
-      year: 1967,
-      pages: 480,
-      genres: {'роман'},
-      status: ReadingStatus.finished,
-      shelf: 2,
-    ),
-  )
-  ..add(
-    Book(
-      title: '1984',
-      author: 'Дж. Оруэлл',
-      year: 1949,
-      pages: 320,
-      genres: {'фантастика'},
-      status: ReadingStatus.finished,
-    ),
-  )
-  ..add(
-    Book(
-      title: 'Преступление и наказание',
-      author: 'Ф. М. Достоевский',
-      year: 1866,
-      pages: 671,
-      genres: {'роман'},
-      status: ReadingStatus.planned,
-    ),
-  )
-  ..add(
-    Book(
-      title: 'Дюна',
-      author: 'Ф. Герберт',
-      year: 1965,
-      pages: 512,
-      genres: {'фантастика'},
-      status: ReadingStatus.reading,
-    ),
-  )
-  ..add(
-    AudioBook(
-      title: 'Краткая история времени',
-      author: 'С. Хокинг',
-      year: 1988,
-      pages: 256,
-      genres: {'научпоп'},
-      status: ReadingStatus.finished,
-      duration: Duration(hours: 6, minutes: 30),
-      narrator: 'И. Иванов',
-    ),
-  )
-  ..add(
-    Book(
-      title: 'Убийство в «Восточном экспрессе»',
-      author: 'А. Кристи',
-      year: 1934,
-      pages: 288,
-      genres: {'детектив'},
-      status: ReadingStatus.finished,
-    ),
-  )
-  ..add(
-    Book(
-      title: 'Гарри Поттер и философский камень',
-      author: 'Дж. Роулинг',
-      year: 1997,
-      pages: 410,
-      genres: {'фантастика'},
-      status: ReadingStatus.finished,
-    ),
-  )
-  ..add(
-    Book(
-      title: 'Код да Винчи',
-      author: 'Д. Браун',
-      year: 2003,
-      pages: 542,
-      genres: {'детектив'},
-      status: ReadingStatus.abandoned,
-    ),
-  );
+final Library<Book> library = Library<Book>();
+
+LibraryStorage storage = const LibraryStorage('data');
+
+void seedSampleBooks() {
+  library
+    ..add(
+      PaperBook(
+        title: 'Основы Dart',
+        author: 'С. А. Чернышев',
+        year: 2024,
+        pages: 521,
+        genres: {'учебник'},
+        status: ReadingStatus.finished,
+        shelf: 1,
+      ),
+    )
+    ..add(
+      EBook(
+        title: 'Flutter на практике',
+        author: 'Ф. Заметти',
+        year: 2020,
+        pages: 328,
+        genres: {'учебник'},
+        status: ReadingStatus.planned,
+        format: 'PDF',
+        sizeMb: 15.5,
+      ),
+    )
+    ..add(
+      PaperBook(
+        title: 'Мастер и Маргарита',
+        author: 'М. А. Булгаков',
+        year: 1967,
+        pages: 480,
+        genres: {'роман'},
+        status: ReadingStatus.finished,
+        shelf: 2,
+      ),
+    )
+    ..add(
+      Book(
+        title: '1984',
+        author: 'Дж. Оруэлл',
+        year: 1949,
+        pages: 320,
+        genres: {'фантастика'},
+        status: ReadingStatus.finished,
+      ),
+    )
+    ..add(
+      Book(
+        title: 'Преступление и наказание',
+        author: 'Ф. М. Достоевский',
+        year: 1866,
+        pages: 671,
+        genres: {'роман'},
+        status: ReadingStatus.planned,
+      ),
+    )
+    ..add(
+      Book(
+        title: 'Дюна',
+        author: 'Ф. Герберт',
+        year: 1965,
+        pages: 512,
+        genres: {'фантастика'},
+        status: ReadingStatus.reading,
+      ),
+    )
+    ..add(
+      AudioBook(
+        title: 'Краткая история времени',
+        author: 'С. Хокинг',
+        year: 1988,
+        pages: 256,
+        genres: {'научпоп'},
+        status: ReadingStatus.finished,
+        duration: Duration(hours: 6, minutes: 30),
+        narrator: 'И. Иванов',
+      ),
+    )
+    ..add(
+      Book(
+        title: 'Убийство в «Восточном экспрессе»',
+        author: 'А. Кристи',
+        year: 1934,
+        pages: 288,
+        genres: {'детектив'},
+        status: ReadingStatus.finished,
+      ),
+    )
+    ..add(
+      Book(
+        title: 'Гарри Поттер и философский камень',
+        author: 'Дж. Роулинг',
+        year: 1997,
+        pages: 410,
+        genres: {'фантастика'},
+        status: ReadingStatus.finished,
+      ),
+    )
+    ..add(
+      Book(
+        title: 'Код да Винчи',
+        author: 'Д. Браун',
+        year: 2003,
+        pages: 542,
+        genres: {'детектив'},
+        status: ReadingStatus.abandoned,
+      ),
+    );
+}
 
 String? tryReadLine() => stdin.readLineSync(encoding: utf8)?.trim();
 
@@ -329,11 +338,11 @@ void demoInterfacesAndMixins() {
   printAll(library.search('Дарт').toList(), emptyMessage: 'Совпадений нет.');
 
   print('\n 2. Интерфейс Exportable ');
-  final EBook ebook = library.items.whereType<EBook>().first;
+  final ebook = library.items.whereType<EBook>().first;
   print(ebook.toJson());
 
   print('\n 3. Миксины на бумажной книге ');
-  final PaperBook paper = library.items.whereType<PaperBook>().first;
+  final paper = library.items.whereType<PaperBook>().first;
   paper.borrow(14);
   paper.log('Статус на руках: ${paper.isBorrowed}');
   paper.giveBack();
@@ -373,6 +382,15 @@ void demoSpecialMethods() {
   print('Найдено: ${found?.describe() ?? "не найдено"}');
 }
 
+void demoPath() {
+  final base = p.join('data', 'library.json');
+  print('\n 1. p.join      -> $base');
+  print(' 2. p.basename  -> ${p.basename(base)}');
+  print(' 3. p.extension -> ${p.extension(base)}');
+  print(' 4. p.dirname   -> ${p.dirname(base)}');
+  print(' 5. p.absolute  -> ${p.absolute(base)}');
+}
+
 void printMenu() {
   print('');
   print('=== BookShelf ===');
@@ -388,14 +406,131 @@ void printMenu() {
   print('10 - Демонстрация функций высшего порядка');
   print('11 - Демонстрация интерфейсов и миксинов');
   print('12 - Демонстрация спец. методов (==, sort, copyWith)');
+  print('13 - Экспорт в CSV');
+  print('14 - Импорт из CSV');
+  print('15 - Резервная копия');
+  print('16 - Демонстрация пакета path');
   print('0 - Выход');
   stdout.write('> ');
 }
 
-void main() {
-  stdout.encoding = utf8;
-  stderr.encoding = utf8;
+class _Args {
+  final String directory;
+  final bool exportCsv;
+  final bool importCsv;
+  final bool stats;
+  final bool help;
+  const _Args({
+    required this.directory,
+    required this.exportCsv,
+    required this.importCsv,
+    required this.stats,
+    required this.help,
+  });
+}
 
+_Args _parseArgs(List<String> args) {
+  var dir = 'data';
+  var export = false;
+  var import = false;
+  var stats = false;
+  var help = false;
+
+  for (final a in args) {
+    switch (a) {
+      case '--export-csv':
+        export = true;
+        break;
+      case '--import-csv':
+        import = true;
+        break;
+      case '--stats':
+        stats = true;
+        break;
+      case '--help':
+        help = true;
+        break;
+      default:
+        if (!a.startsWith('--')) dir = a;
+    }
+  }
+  return _Args(
+    directory: dir,
+    exportCsv: export,
+    importCsv: import,
+    stats: stats,
+    help: help,
+  );
+}
+
+void _printHelp() {
+  print('''
+BookShelf — консольный каталог книг.
+
+Использование:
+  dart run bookshelf_console.dart [<путь>] [флаги]
+
+Аргументы:
+  <путь>         каталог хранения данных (по умолчанию data)
+  --export-csv   выгрузить каталог в CSV и завершить работу
+  --import-csv   загрузить каталог из CSV
+  --stats        вывести статистику и завершить работу
+  --help         вывести эту справку и завершить работу
+''');
+}
+
+Future<void> _loadCatalog() async {
+  try {
+    final loaded = await storage.load();
+    for (final b in loaded) {
+      library.add(b);
+    }
+    if (loaded.isEmpty) {
+      print('Каталог пуст — добавляю демонстрационные данные.');
+      seedSampleBooks();
+      await storage.save(library.items.toList());
+    }
+  } on PathNotFoundException {
+    print('Файл каталога не найден — создан новый пустой каталог.');
+    seedSampleBooks();
+    await storage.save(library.items.toList());
+  } on FormatException catch (e) {
+    print('Файл повреждён: ${e.message}');
+    seedSampleBooks();
+    await storage.save(library.items.toList());
+  } on FileSystemException catch (e) {
+    print(
+      'Ошибка файловой системы: ${e.message} '
+      'код(${e.osError?.errorCode})',
+    );
+    rethrow;
+  } finally {
+    print('Загрузка завершена.');
+  }
+}
+
+Future<void> exportCsvFromLibrary() async {
+  await storage.exportCsv(library.items.toList());
+  print('Экспорт в CSV выполнен: ${p.join(storage.directory, 'library.csv')}');
+}
+
+Future<void> importCsvIntoLibrary() async {
+  try {
+    final imported = await storage.importCsv();
+    library.clear();
+    for (final b in imported) {
+      library.add(b);
+    }
+    await storage.save(library.items.toList());
+    print('Импортировано книг: ${imported.length}');
+  } on PathNotFoundException {
+    print('CSV-файл не найден.');
+  } on LibraryFormatException catch (e) {
+    print('Ошибка формата: $e');
+  }
+}
+
+Future<void> _runMenu() async {
   bool running = true;
   final Function counter = makeCounter();
   int executedCommands = 0;
@@ -410,133 +545,217 @@ void main() {
 
     switch (choice) {
       case '1':
-        printAll(library.items.toList());
-        break;
-
-      case '2':
-        stdout.write('Автор: ');
-        final input = tryReadLine();
-        if (input == null) {
-          print('\nВвод завершён.');
-          return;
-        }
-        final q = input.toLowerCase();
-        printAll(
-          library.where((b) => b.author.toLowerCase().contains(q)).toList(),
-          emptyMessage: 'Не найдено.',
-        );
-        break;
-
-      case '3':
-        stdout.write('Название: ');
-        final input = tryReadLine();
-        if (input == null) {
-          print('\nВвод завершён.');
-          return;
-        }
-        final q = input.toLowerCase();
-        printAll(
-          library.where((b) => b.title.toLowerCase().contains(q)).toList(),
-          emptyMessage: 'Не найдено.',
-        );
-        break;
-
-      case '4':
-        stdout.write('Жанр: ');
-        final input = tryReadLine();
-        if (input == null) {
-          print('\nВвод завершён.');
-          return;
-        }
-        final q = input.toLowerCase();
-        printAll(
-          library
-              .where((b) => b.genres.any((g) => g.toLowerCase().contains(q)))
-              .toList(),
-          emptyMessage: 'Не найдено.',
-        );
-        break;
-
-      case '5':
-        stdout.write('Показать прочитанные? (да/нет): ');
-        final input = tryReadLine();
-        if (input == null) {
-          print('\nВвод завершён.');
-          return;
-        }
-        final bool isRead = input.toLowerCase() == 'да';
-        printAll(library.where((b) => b.status.isDone == isRead).toList());
-        break;
-
-      case '6':
-        stdout.write('Поле (title/author/year/pages): ');
-        final field = tryReadLine();
-        if (field == null) {
-          print('\nВвод завершён.');
-          return;
-        }
-        const Set<String> valid = {'title', 'author', 'year', 'pages'};
-        if (!valid.contains(field)) {
-          print('Неверное поле.');
+        {
+          printAll(library.items.toList());
           break;
         }
-        stdout.write('По убыванию? (да/нет): ');
-        final descInput = tryReadLine();
-        if (descInput == null) {
-          print('\nВвод завершён.');
-          return;
-        }
-        final bool desc = descInput.toLowerCase() == 'да';
-        final listToSort = library.items.toList();
-        listToSort.sort((Book a, Book b) {
-          int cmp;
-          switch (field) {
-            case 'title':
-              cmp = a.title.compareTo(b.title);
-              break;
-            case 'author':
-              cmp = a.author.compareTo(b.author);
-              break;
-            case 'year':
-              cmp = a.year.compareTo(b.year);
-              break;
-            case 'pages':
-              cmp = a.pages.compareTo(b.pages);
-              break;
-            default:
-              cmp = 0;
+      case '2':
+        {
+          stdout.write('Автор: ');
+          final input = tryReadLine();
+          if (input == null) {
+            print('\nВвод завершён.');
+            running = false;
+            break;
           }
-          return desc ? -cmp : cmp;
-        });
-        printAll(listToSort);
-        break;
-
+          final q = input.toLowerCase();
+          printAll(
+            library.where((b) => b.author.toLowerCase().contains(q)).toList(),
+            emptyMessage: 'Не найдено.',
+          );
+          break;
+        }
+      case '3':
+        {
+          stdout.write('Название: ');
+          final input = tryReadLine();
+          if (input == null) {
+            print('\nВвод завершён.');
+            running = false;
+            break;
+          }
+          final q = input.toLowerCase();
+          printAll(
+            library.where((b) => b.title.toLowerCase().contains(q)).toList(),
+            emptyMessage: 'Не найдено.',
+          );
+          break;
+        }
+      case '4':
+        {
+          stdout.write('Жанр: ');
+          final input = tryReadLine();
+          if (input == null) {
+            print('\nВвод завершён.');
+            running = false;
+            break;
+          }
+          final q = input.toLowerCase();
+          printAll(
+            library
+                .where((b) => b.genres.any((g) => g.toLowerCase().contains(q)))
+                .toList(),
+            emptyMessage: 'Не найдено.',
+          );
+          break;
+        }
+      case '5':
+        {
+          stdout.write('Показать прочитанные? (да/нет): ');
+          final input = tryReadLine();
+          if (input == null) {
+            print('\nВвод завершён.');
+            running = false;
+            break;
+          }
+          final bool isRead = input.toLowerCase() == 'да';
+          printAll(library.where((b) => b.status.isDone == isRead).toList());
+          break;
+        }
+      case '6':
+        {
+          stdout.write('Поле (title/author/year/pages): ');
+          final field = tryReadLine();
+          if (field == null) {
+            print('\nВвод завершён.');
+            running = false;
+            break;
+          }
+          const Set<String> valid = {'title', 'author', 'year', 'pages'};
+          if (!valid.contains(field)) {
+            print('Неверное поле.');
+            break;
+          }
+          stdout.write('По убыванию? (да/нет): ');
+          final descInput = tryReadLine();
+          if (descInput == null) {
+            print('\nВвод завершён.');
+            running = false;
+            break;
+          }
+          final bool desc = descInput.toLowerCase() == 'да';
+          final listToSort = library.items.toList();
+          listToSort.sort((Book a, Book b) {
+            int cmp;
+            switch (field) {
+              case 'title':
+                cmp = a.title.compareTo(b.title);
+                break;
+              case 'author':
+                cmp = a.author.compareTo(b.author);
+                break;
+              case 'year':
+                cmp = a.year.compareTo(b.year);
+                break;
+              case 'pages':
+                cmp = a.pages.compareTo(b.pages);
+                break;
+              default:
+                cmp = 0;
+            }
+            return desc ? -cmp : cmp;
+          });
+          printAll(listToSort);
+          break;
+        }
       case '7':
-        printStatistics(library);
-        break;
+        {
+          printStatistics(library);
+          break;
+        }
       case '8':
-        addBook();
-        break;
+        {
+          addBook();
+          await storage.save(library.items.toList());
+          break;
+        }
       case '9':
-        removeBook();
-        break;
+        {
+          removeBook();
+          await storage.save(library.items.toList());
+          break;
+        }
       case '10':
-        demoHigherOrder();
-        break;
+        {
+          demoHigherOrder();
+          break;
+        }
       case '11':
-        demoInterfacesAndMixins();
-        break;
+        {
+          demoInterfacesAndMixins();
+          break;
+        }
       case '12':
-        demoSpecialMethods();
-        break;
+        {
+          demoSpecialMethods();
+          break;
+        }
+      case '13':
+        {
+          await exportCsvFromLibrary();
+          break;
+        }
+      case '14':
+        {
+          await importCsvIntoLibrary();
+          break;
+        }
+      case '15':
+        {
+          final ok = await storage.backup();
+          print(ok ? 'Резервная копия создана.' : 'Нет файла для копирования.');
+          break;
+        }
+      case '16':
+        {
+          demoPath();
+          break;
+        }
       case '0':
-        running = false;
-        continue;
+        {
+          running = false;
+          continue;
+        }
       default:
-        print('Неизвестная команда.');
-        continue;
+        {
+          print('Неизвестная команда.');
+          continue;
+        }
     }
     executedCommands = counter() as int;
   }
+
+  await storage.save(library.items.toList());
   print('Работа завершена. Выполнено команд за сессию: $executedCommands');
+  print('Сохранено записей в каталоге: ${library.count}');
+}
+
+Future<void> main(List<String> args) async {
+  stdout.encoding = utf8;
+  stderr.encoding = utf8;
+
+  final parsed = _parseArgs(args);
+  storage = LibraryStorage(parsed.directory);
+
+  if (parsed.help) {
+    _printHelp();
+    return;
+  }
+
+  await _loadCatalog();
+
+  if (parsed.exportCsv) {
+    await exportCsvFromLibrary();
+    return;
+  }
+  if (parsed.importCsv) {
+    await importCsvIntoLibrary();
+    return;
+  }
+  if (parsed.stats) {
+    printStatistics(library);
+    return;
+  }
+
+  await _runMenu();
 }

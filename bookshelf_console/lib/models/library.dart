@@ -18,6 +18,8 @@ class Library<T extends LibraryItem> {
 
   bool remove(T item) => _items.remove(item);
 
+  void clear() => _items.clear();
+
   T? findByTitle(String title) {
     for (final item in _items) {
       if (item.title == title) return item;
