@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 
@@ -10,10 +11,14 @@ import 'package:bookshelf_console/models/library.dart';
 import 'package:bookshelf_console/models/library_storage.dart';
 import 'package:bookshelf_console/models/paper_book.dart';
 import 'package:bookshelf_console/models/reading_status.dart';
+import 'package:bookshelf_console/services/open_library_service.dart';
+import 'package:bookshelf_console/utils/async_demos.dart';
 
 final Library<Book> library = Library<Book>();
 
 LibraryStorage storage = const LibraryStorage('data');
+
+LibraryEvents events = LibraryEvents();
 
 void seedSampleBooks() {
   library
@@ -155,6 +160,9 @@ void printAll(List<Book> books, {String emptyMessage = 'Ничего не най
     final String mark = b.status.isDone ? '[x]' : '[ ]';
     final String num = (i + 1).toString().padLeft(2);
     print('$num. $mark ${b.describe()}');
+    if (b.coverUrl != null && b.coverUrl!.isNotEmpty) {
+      print('    Обложка: ${b.coverUrl}');
+    }
   }
   print('-' * 78);
 }
@@ -256,6 +264,7 @@ void addBook() {
       status: status,
     ),
   );
+  events.notify('Добавлена книга: $title');
   print('Книга «$title» успешно добавлена.');
 }
 
@@ -287,6 +296,7 @@ void removeBook() {
   final String confirm = confirmRaw.toLowerCase();
   if (confirm == 'да' || confirm == '+') {
     library.remove(b);
+    events.notify('Удалена книга: ${b.title}');
     print('Книга удалена.');
   } else {
     print('Отменено.');
@@ -294,7 +304,6 @@ void removeBook() {
 }
 
 typedef BookPredicate = bool Function(Book book);
-
 List<Book> filter(List<Book> books, BookPredicate test) =>
     books.where(test).toList();
 
@@ -338,21 +347,24 @@ void demoInterfacesAndMixins() {
   printAll(library.search('Дарт').toList(), emptyMessage: 'Совпадений нет.');
 
   print('\n 2. Интерфейс Exportable ');
-  final ebook = library.items.whereType<EBook>().first;
-  print(ebook.toJson());
+  final ebooks = library.items.whereType<EBook>();
+  if (ebooks.isNotEmpty) print(ebooks.first.toJson());
 
   print('\n 3. Миксины на бумажной книге ');
-  final paper = library.items.whereType<PaperBook>().first;
-  paper.borrow(14);
-  paper.log('Статус на руках: ${paper.isBorrowed}');
-  paper.giveBack();
-  paper.log('Статус на руках: ${paper.isBorrowed}');
+  final papers = library.items.whereType<PaperBook>();
+  if (papers.isNotEmpty) {
+    final paper = papers.first;
+    paper.borrow(14);
+    paper.log('Статус на руках: ${paper.isBorrowed}');
+    paper.giveBack();
+    paper.log('Статус на руках: ${paper.isBorrowed}');
 
-  print('\n 4. Миксин Rateable ');
-  paper.vote(4.5);
-  paper.vote(5.0);
-  paper.vote(3.5);
-  print('Средняя оценка: ${paper.averageRating.toStringAsFixed(1)}');
+    print('\n 4. Миксин Rateable ');
+    paper.vote(4.5);
+    paper.vote(5.0);
+    paper.vote(3.5);
+    print('Средняя оценка: ${paper.averageRating.toStringAsFixed(1)}');
+  }
 }
 
 void demoSpecialMethods() {
@@ -391,6 +403,71 @@ void demoPath() {
   print(' 5. p.absolute  -> ${p.absolute(base)}');
 }
 
+Future<void> searchOpenLibrary() async {
+  stdout.write('Поисковый запрос (Open Library): ');
+  final query = tryReadLine();
+  if (query == null || query.isEmpty) return;
+
+  final service = OpenLibraryService();
+  Timer? spinner;
+
+  stdout.write('Идет поиск');
+  spinner = Timer.periodic(const Duration(milliseconds: 500), (t) {
+    stdout.write('.');
+  });
+
+  try {
+    final found = await service.search(query);
+    spinner.cancel();
+    stdout.write('\n');
+
+    if (found.isEmpty) {
+      print('Ничего не найдено.');
+      return;
+    }
+
+    printAll(found);
+
+    final choice = askInt(
+      'Номер книги для добавления в каталог (0 - отмена)',
+      min: 0,
+      max: found.length,
+    );
+
+    if (choice != null && choice > 0) {
+      final selectedBook = found[choice - 1];
+      library.add(selectedBook);
+      await storage.save(library.items.toList());
+      events.notify('Добавлена книга из сети: ${selectedBook.title}');
+      print('Книга успешно добавлена и сохранена!');
+    } else {
+      print('Отменено.');
+    }
+  } on SocketException {
+    spinner.cancel();
+    stdout.write('\n');
+    print('Нет соединения с сетью. Работаем с локальным каталогом.');
+  } on TimeoutException {
+    spinner.cancel();
+    stdout.write('\n');
+    print('Сервис не ответил за 10 секунд. Повторите попытку позже.');
+  } on FormatException {
+    spinner.cancel();
+    stdout.write('\n');
+    print('Сервис вернул данные в неожиданном формате.');
+  } on HttpException catch (e) {
+    spinner.cancel();
+    stdout.write('\n');
+    print('Ошибка сервиса: ${e.message}');
+  } catch (e) {
+    spinner.cancel();
+    stdout.write('\n');
+    print('Неизвестная ошибка: $e');
+  } finally {
+    service.dispose();
+  }
+}
+
 void printMenu() {
   print('');
   print('=== BookShelf ===');
@@ -410,6 +487,8 @@ void printMenu() {
   print('14 - Импорт из CSV');
   print('15 - Резервная копия');
   print('16 - Демонстрация пакета path');
+  print('17 - Демо: Асинхронность');
+  print('18 - Поиск в Open Library (Интернет)');
   print('0 - Выход');
   stdout.write('> ');
 }
@@ -487,7 +566,6 @@ Future<void> _loadCatalog() async {
     print('Файл каталога не найден — добавляю демонстрационные данные.');
     seedSampleBooks();
     await storage.save(library.items.toList());
-    print('Загрузка завершена.');
     return;
   }
 
@@ -503,10 +581,7 @@ Future<void> _loadCatalog() async {
     print('Файл повреждён: ${e.message}');
     await storage.save(library.items.toList());
   } on FileSystemException catch (e) {
-    print(
-      'Ошибка файловой системы: ${e.message} '
-      'код(${e.osError?.errorCode})',
-    );
+    print('Ошибка файловой системы: ${e.message} код(${e.osError?.errorCode})');
     rethrow;
   } finally {
     print('Загрузка завершена.');
@@ -549,136 +624,121 @@ Future<void> _runMenu() async {
 
     switch (choice) {
       case '1':
-        {
-          printAll(library.items.toList());
-          break;
-        }
+        printAll(library.items.toList());
+        break;
       case '2':
-        {
-          stdout.write('Автор: ');
-          final input = tryReadLine();
-          if (input == null) {
-            print('\nВвод завершён.');
-            running = false;
-            break;
-          }
-          final q = input.toLowerCase();
-          printAll(
-            library.where((b) => b.author.toLowerCase().contains(q)).toList(),
-            emptyMessage: 'Не найдено.',
-          );
+        stdout.write('Автор: ');
+        final input = tryReadLine();
+        if (input == null) {
+          running = false;
           break;
         }
+        printAll(
+          library
+              .where(
+                (b) => b.author.toLowerCase().contains(input.toLowerCase()),
+              )
+              .toList(),
+          emptyMessage: 'Не найдено.',
+        );
+        break;
       case '3':
-        {
-          stdout.write('Название: ');
-          final input = tryReadLine();
-          if (input == null) {
-            print('\nВвод завершён.');
-            running = false;
-            break;
-          }
-          final q = input.toLowerCase();
-          printAll(
-            library.where((b) => b.title.toLowerCase().contains(q)).toList(),
-            emptyMessage: 'Не найдено.',
-          );
+        stdout.write('Название: ');
+        final input = tryReadLine();
+        if (input == null) {
+          running = false;
           break;
         }
+        printAll(
+          library
+              .where((b) => b.title.toLowerCase().contains(input.toLowerCase()))
+              .toList(),
+          emptyMessage: 'Не найдено.',
+        );
+        break;
       case '4':
-        {
-          stdout.write('Жанр: ');
-          final input = tryReadLine();
-          if (input == null) {
-            print('\nВвод завершён.');
-            running = false;
-            break;
-          }
-          final q = input.toLowerCase();
-          printAll(
-            library
-                .where((b) => b.genres.any((g) => g.toLowerCase().contains(q)))
-                .toList(),
-            emptyMessage: 'Не найдено.',
-          );
+        stdout.write('Жанр: ');
+        final input = tryReadLine();
+        if (input == null) {
+          running = false;
           break;
         }
+        printAll(
+          library
+              .where(
+                (b) => b.genres.any(
+                  (g) => g.toLowerCase().contains(input.toLowerCase()),
+                ),
+              )
+              .toList(),
+          emptyMessage: 'Не найдено.',
+        );
+        break;
       case '5':
-        {
-          stdout.write('Показать прочитанные? (да/нет): ');
-          final input = tryReadLine();
-          if (input == null) {
-            print('\nВвод завершён.');
-            running = false;
-            break;
-          }
-          final bool isRead = input.toLowerCase() == 'да';
-          printAll(library.where((b) => b.status.isDone == isRead).toList());
+        stdout.write('Показать прочитанные? (да/нет): ');
+        final input = tryReadLine();
+        if (input == null) {
+          running = false;
           break;
         }
+        final bool isRead = input.toLowerCase() == 'да';
+        printAll(library.where((b) => b.status.isDone == isRead).toList());
+        break;
       case '6':
-        {
-          stdout.write('Поле (title/author/year/pages): ');
-          final field = tryReadLine();
-          if (field == null) {
-            print('\nВвод завершён.');
-            running = false;
-            break;
-          }
-          const Set<String> valid = {'title', 'author', 'year', 'pages'};
-          if (!valid.contains(field)) {
-            print('Неверное поле.');
-            break;
-          }
-          stdout.write('По убыванию? (да/нет): ');
-          final descInput = tryReadLine();
-          if (descInput == null) {
-            print('\nВвод завершён.');
-            running = false;
-            break;
-          }
-          final bool desc = descInput.toLowerCase() == 'да';
-          final listToSort = library.items.toList();
-          listToSort.sort((Book a, Book b) {
-            int cmp;
-            switch (field) {
-              case 'title':
-                cmp = a.title.compareTo(b.title);
-                break;
-              case 'author':
-                cmp = a.author.compareTo(b.author);
-                break;
-              case 'year':
-                cmp = a.year.compareTo(b.year);
-                break;
-              case 'pages':
-                cmp = a.pages.compareTo(b.pages);
-                break;
-              default:
-                cmp = 0;
-            }
-            return desc ? -cmp : cmp;
-          });
-          printAll(listToSort);
+        stdout.write('Поле (title/author/year/pages): ');
+        final field = tryReadLine();
+        if (field == null) {
+          running = false;
           break;
         }
+        const Set<String> valid = {'title', 'author', 'year', 'pages'};
+        if (!valid.contains(field)) {
+          print('Неверное поле.');
+          break;
+        }
+        stdout.write('По убыванию? (да/нет): ');
+        final descInput = tryReadLine();
+        if (descInput == null) {
+          running = false;
+          break;
+        }
+        final bool desc = descInput.toLowerCase() == 'да';
+        final listToSort = library.items.toList();
+        listToSort.sort((Book a, Book b) {
+          int cmp;
+          switch (field) {
+            case 'title':
+              cmp = a.title.compareTo(b.title);
+              break;
+            case 'author':
+              cmp = a.author.compareTo(b.author);
+              break;
+            case 'year':
+              cmp = a.year.compareTo(b.year);
+              break;
+            case 'pages':
+              cmp = a.pages.compareTo(b.pages);
+              break;
+            default:
+              cmp = 0;
+          }
+          return desc ? -cmp : cmp;
+        });
+        printAll(listToSort);
+        break;
       case '7':
         {
           printStatistics(library);
           break;
         }
       case '8':
-        {
-          addBook();
-          await storage.save(library.items.toList());
-          break;
-        }
+        addBook();
+        await storage.save(library.items.toList());
+        break;
       case '9':
-        {
-          removeBook();
-          await storage.save(library.items.toList());
-          break;
-        }
+        removeBook();
+        await storage.save(library.items.toList());
+        break;
       case '10':
         {
           demoHigherOrder();
@@ -690,31 +750,29 @@ Future<void> _runMenu() async {
           break;
         }
       case '12':
-        {
-          demoSpecialMethods();
-          break;
-        }
+        demoSpecialMethods();
+        break;
       case '13':
-        {
-          await exportCsvFromLibrary();
-          break;
-        }
+        await exportCsvFromLibrary();
+        break;
       case '14':
-        {
-          await importCsvIntoLibrary();
-          break;
-        }
+        await importCsvIntoLibrary();
+        break;
       case '15':
-        {
-          final ok = await storage.backup();
-          print(ok ? 'Резервная копия создана.' : 'Нет файла для копирования.');
-          break;
-        }
+        final ok = await storage.backup();
+        print(ok ? 'Резервная копия создана.' : 'Нет файла для копирования.');
+        break;
       case '16':
-        {
-          demoPath();
-          break;
-        }
+        demoPath();
+        break;
+      case '17':
+        demoTask1();
+        await demoTask2();
+        await demoTask3(library.items.toList());
+        break;
+      case '18':
+        await searchOpenLibrary();
+        break;
       case '0':
         {
           running = false;
@@ -746,6 +804,8 @@ Future<void> main(List<String> args) async {
     return;
   }
 
+  final sub = events.stream.listen((event) {});
+
   await _loadCatalog();
 
   if (parsed.exportCsv) {
@@ -762,4 +822,6 @@ Future<void> main(List<String> args) async {
   }
 
   await _runMenu();
+  await sub.cancel();
+  events.dispose();
 }

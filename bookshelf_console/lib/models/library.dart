@@ -18,7 +18,6 @@ class Library<T extends LibraryItem> {
 
   bool remove(T item) => _items.remove(item);
 
-  /// Полная очистка каталога (нужна при импорте CSV «с заменой»).
   void clear() => _items.clear();
 
   T? findByTitle(String title) {
