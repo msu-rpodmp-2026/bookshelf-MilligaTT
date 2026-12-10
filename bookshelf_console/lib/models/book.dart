@@ -26,6 +26,16 @@ class Book extends LibraryItem
     this.rating = rating;
   }
 
+  factory Book.fromJson(Map<String, dynamic> j) => Book(
+    title: j['title'] as String? ?? 'Без названия',
+    author: j['author'] as String? ?? 'Автор неизвестен',
+    year: (j['year'] as num?)?.toInt() ?? 0,
+    pages: (j['pages'] as num?)?.toInt() ?? 0,
+    genres: (j['genres'] as List?)?.cast<String>().toSet() ?? <String>{},
+    status: ReadingStatus.fromName(j['status'] as String? ?? ''),
+    rating: (j['rating'] as num?)?.toDouble(),
+  );
+
   String get shortTitle =>
       title.length > 20 ? '${title.substring(0, 17)}...' : title;
   double get readingHours => pages / 50.0;
@@ -50,14 +60,13 @@ class Book extends LibraryItem
 
   @override
   Map<String, dynamic> toJson() => {
-    'type': 'Book',
     'title': title,
     'author': author,
     'year': year,
     'pages': pages,
     'genres': genres.toList(),
     'status': status.name,
-    'rating': _rating,
+    if (rating != null) 'rating': rating,
   };
 
   @override
