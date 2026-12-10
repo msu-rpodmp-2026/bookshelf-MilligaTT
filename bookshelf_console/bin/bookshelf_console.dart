@@ -14,7 +14,6 @@ import 'package:bookshelf_console/models/reading_status.dart';
 import 'package:bookshelf_console/services/open_library_service.dart';
 import 'package:bookshelf_console/utils/async_demos.dart';
 
-
 final Library<Book> library = Library<Book>();
 
 LibraryStorage storage = const LibraryStorage('data');
