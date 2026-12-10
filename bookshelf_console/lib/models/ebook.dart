@@ -1,4 +1,5 @@
 import 'book.dart';
+import 'reading_status.dart';
 
 class EBook extends Book {
   final String format;
@@ -15,6 +16,18 @@ class EBook extends Book {
     super.status,
     super.rating,
   });
+
+  factory EBook.fromJson(Map<String, dynamic> j) => EBook(
+    title: j['title'] as String? ?? 'Без названия',
+    author: j['author'] as String? ?? 'Автор неизвестен',
+    year: (j['year'] as num?)?.toInt() ?? 0,
+    pages: (j['pages'] as num?)?.toInt() ?? 0,
+    genres: (j['genres'] as List?)?.cast<String>().toSet() ?? <String>{},
+    status: ReadingStatus.fromName(j['status'] as String? ?? ''),
+    rating: (j['rating'] as num?)?.toDouble(),
+    format: j['format'] as String? ?? 'PDF',
+    sizeMb: (j['sizeMb'] as num?)?.toDouble() ?? 0.0,
+  );
 
   @override
   String describe() =>

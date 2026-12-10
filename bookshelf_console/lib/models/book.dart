@@ -12,6 +12,7 @@ class Book extends LibraryItem
   final int pages;
   final Set<String> genres;
   final ReadingStatus status;
+  final String? coverUrl; // Поле для ЛР5
   double? _rating;
 
   Book({
@@ -21,10 +22,22 @@ class Book extends LibraryItem
     this.pages = 100,
     Set<String>? genres,
     this.status = ReadingStatus.planned,
+    this.coverUrl,
     double? rating,
   }) : genres = genres ?? <String>{} {
     this.rating = rating;
   }
+
+  factory Book.fromJson(Map<String, dynamic> j) => Book(
+    title: j['title'] as String? ?? 'Без названия',
+    author: j['author'] as String? ?? 'Автор неизвестен',
+    year: (j['year'] as num?)?.toInt() ?? 0,
+    pages: (j['pages'] as num?)?.toInt() ?? 0,
+    genres: (j['genres'] as List?)?.cast<String>().toSet() ?? <String>{},
+    status: ReadingStatus.fromName(j['status'] as String? ?? ''),
+    coverUrl: j['coverUrl'] as String?,
+    rating: (j['rating'] as num?)?.toDouble(),
+  );
 
   String get shortTitle =>
       title.length > 20 ? '${title.substring(0, 17)}...' : title;
@@ -50,14 +63,14 @@ class Book extends LibraryItem
 
   @override
   Map<String, dynamic> toJson() => {
-    'type': 'Book',
     'title': title,
     'author': author,
     'year': year,
     'pages': pages,
     'genres': genres.toList(),
     'status': status.name,
-    'rating': _rating,
+    if (coverUrl != null) 'coverUrl': coverUrl,
+    if (rating != null) 'rating': rating,
   };
 
   @override
@@ -89,6 +102,7 @@ class Book extends LibraryItem
     int? pages,
     Set<String>? genres,
     ReadingStatus? status,
+    String? coverUrl,
     double? rating,
   }) {
     return Book(
@@ -98,6 +112,7 @@ class Book extends LibraryItem
       pages: pages ?? this.pages,
       genres: genres ?? this.genres,
       status: status ?? this.status,
+      coverUrl: coverUrl ?? this.coverUrl,
       rating: rating ?? this.rating,
     );
   }
