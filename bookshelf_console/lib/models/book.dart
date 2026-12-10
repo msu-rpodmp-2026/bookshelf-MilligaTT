@@ -12,7 +12,7 @@ class Book extends LibraryItem
   final int pages;
   final Set<String> genres;
   final ReadingStatus status;
-  final String? coverUrl; // Поле для ЛР5
+  final String? coverUrl;
   double? _rating;
 
   Book({

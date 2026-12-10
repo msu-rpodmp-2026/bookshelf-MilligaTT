@@ -26,3 +26,9 @@ Thumbs.db
 **/android/key.properties
 **/android/**/*.keystore
 **/android/**/*.jks
+
+# Данные каталога BookShelf
+bookshelf_console/data/*.bak
+bookshelf_console/data/library.json
+bookshelf_console/data/library.csv
+bookshelf_console/data/library.json.tmp

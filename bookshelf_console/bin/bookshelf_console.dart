@@ -14,6 +14,7 @@ import 'package:bookshelf_console/models/reading_status.dart';
 import 'package:bookshelf_console/services/open_library_service.dart';
 import 'package:bookshelf_console/utils/async_demos.dart';
 
+
 final Library<Book> library = Library<Book>();
 
 LibraryStorage storage = const LibraryStorage('data');
@@ -727,8 +728,10 @@ Future<void> _runMenu() async {
         printAll(listToSort);
         break;
       case '7':
-        printStatistics(library);
-        break;
+        {
+          printStatistics(library);
+          break;
+        }
       case '8':
         addBook();
         await storage.save(library.items.toList());
@@ -738,11 +741,15 @@ Future<void> _runMenu() async {
         await storage.save(library.items.toList());
         break;
       case '10':
-        demoHigherOrder();
-        break;
+        {
+          demoHigherOrder();
+          break;
+        }
       case '11':
-        demoInterfacesAndMixins();
-        break;
+        {
+          demoInterfacesAndMixins();
+          break;
+        }
       case '12':
         demoSpecialMethods();
         break;
@@ -768,11 +775,15 @@ Future<void> _runMenu() async {
         await searchOpenLibrary();
         break;
       case '0':
-        running = false;
-        continue;
+        {
+          running = false;
+          continue;
+        }
       default:
-        print('Неизвестная команда.');
-        continue;
+        {
+          print('Неизвестная команда.');
+          continue;
+        }
     }
     executedCommands = counter() as int;
   }
