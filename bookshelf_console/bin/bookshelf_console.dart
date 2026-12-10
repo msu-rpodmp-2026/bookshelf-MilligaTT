@@ -480,23 +480,27 @@ BookShelf — консольный каталог книг.
 }
 
 Future<void> _loadCatalog() async {
+  final jsonFile = File(p.join(storage.directory, 'library.json'));
+  final fileExists = await jsonFile.exists();
+
+  if (!fileExists) {
+    print('Файл каталога не найден — добавляю демонстрационные данные.');
+    seedSampleBooks();
+    await storage.save(library.items.toList());
+    print('Загрузка завершена.');
+    return;
+  }
+
   try {
     final loaded = await storage.load();
     for (final b in loaded) {
       library.add(b);
     }
-    if (loaded.isEmpty) {
-      print('Каталог пуст — добавляю демонстрационные данные.');
-      seedSampleBooks();
-      await storage.save(library.items.toList());
-    }
+    print('Загружено книг: ${library.count}');
   } on PathNotFoundException {
     print('Файл каталога не найден — создан новый пустой каталог.');
-    seedSampleBooks();
-    await storage.save(library.items.toList());
   } on FormatException catch (e) {
     print('Файл повреждён: ${e.message}');
-    seedSampleBooks();
     await storage.save(library.items.toList());
   } on FileSystemException catch (e) {
     print(
